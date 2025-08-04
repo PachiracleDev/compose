@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  statuspage:
+    image: cachethq/docker:latest
+    container_name: statuspage_dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8000
+      - APP_KEY=base64:your-app-key-here
+      - DB_CONNECTION=sqlite
+      - DB_DATABASE=/var/www/html/database/database.sqlite
+      - CACHE_DRIVER=file
+      - SESSION_DRIVER=file
+      - QUEUE_DRIVER=sync
+      - MAIL_DRIVER=log
+    volumes:
+      - statuspage_dev_data:/var/www/html/database
+      - statuspage_dev_uploads:/var/www/html/storage/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  statuspage_dev_data:
+    driver: local
+  statuspage_dev_uploads:
+    driver: local 

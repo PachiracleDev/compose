@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  cassandra:
+    image: cassandra:5.0
+    container_name: cassandra_prod
+    restart: unless-stopped
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-prod_cluster}
+      CASSANDRA_DC: ${CASSANDRA_DC:-prod_datacenter}
+      CASSANDRA_RACK: ${CASSANDRA_RACK:-prod_rack}
+      CASSANDRA_ENDPOINT_SNITCH: SimpleSnitch
+      CASSANDRA_SEEDS: cassandra_prod
+      CASSANDRA_LISTEN_ADDRESS: cassandra_prod
+      CASSANDRA_RPC_ADDRESS: 0.0.0.0
+      CASSANDRA_BROADCAST_ADDRESS: cassandra_prod
+      CASSANDRA_BROADCAST_RPC_ADDRESS: cassandra_prod
+      CASSANDRA_NUM_TOKENS: 256
+      CASSANDRA_AUTO_BOOTSTRAP: true
+      CASSANDRA_AUTHENTICATOR: PasswordAuthenticator
+      CASSANDRA_AUTHORIZER: CassandraAuthorizer
+      CASSANDRA_USER: ${CASSANDRA_USER:-cassandra}
+      CASSANDRA_PASSWORD: ${CASSANDRA_PASSWORD:-cassandra_password}
+    ports:
+      - "7000:7000"
+      - "7001:7001"
+      - "9042:9042"
+      - "9160:9160"
+    volumes:
+      - cassandra_prod_data:/var/lib/cassandra
+      - ./conf:/etc/cassandra
+      - ./backups:/backups
+    networks:
+      - cassandra_prod_network
+    healthcheck:
+      test: ["CMD", "cqlsh", "-u", "cassandra", "-p", "cassandra", "-e", "DESCRIBE keyspaces"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+
+volumes:
+  cassandra_prod_data:
+    driver: local
+
+networks:
+  cassandra_prod_network:
+    driver: bridge 

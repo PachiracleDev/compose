@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb_prod
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-admin_password}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-prod_db}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_prod_data:/data/db
+      - ./init:/docker-entrypoint-initdb.d
+      - ./backups:/backups
+    networks:
+      - mongodb_prod_network
+    command: >
+      mongod
+      --wiredTigerCacheSizeGB 2
+      --wiredTigerCollectionBlockCompressor snappy
+      --wiredTigerIndexPrefixCompression true
+      --logpath /var/log/mongodb/mongod.log
+      --logappend
+      --bind_ip_all
+      --auth
+      --slowms 100
+      --profile 2
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+
+volumes:
+  mongodb_prod_data:
+    driver: local
+
+networks:
+  mongodb_prod_network:
+    driver: bridge 

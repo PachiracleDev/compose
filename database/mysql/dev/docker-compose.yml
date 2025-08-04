@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.3
+    container_name: mysql_dev
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: dev_db
+      MYSQL_USER: dev_user
+      MYSQL_PASSWORD: dev_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_dev_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d
+      - ./conf:/etc/mysql/conf.d
+    networks:
+      - mysql_dev_network
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=256M
+      --innodb-log-file-size=64M
+      --innodb-flush-log-at-trx-commit=2
+      --innodb-flush-method=O_DIRECT
+      --max-connections=100
+      --query-cache-size=32M
+      --query-cache-type=1
+      --tmp-table-size=64M
+      --max-heap-table-size=64M
+      --table-open-cache=2000
+      --thread-cache-size=8
+      --key-buffer-size=32M
+      --sort-buffer-size=2M
+      --read-buffer-size=2M
+      --read-rnd-buffer-size=8M
+      --myisam-sort-buffer-size=8M
+      --thread-concurrency=8
+
+volumes:
+  mysql_dev_data:
+    driver: local
+
+networks:
+  mysql_dev_network:
+    driver: bridge 

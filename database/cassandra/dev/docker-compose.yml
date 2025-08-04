@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  cassandra:
+    image: cassandra:5.0
+    container_name: cassandra_dev
+    restart: unless-stopped
+    environment:
+      CASSANDRA_CLUSTER_NAME: dev_cluster
+      CASSANDRA_DC: dev_datacenter
+      CASSANDRA_RACK: dev_rack
+      CASSANDRA_ENDPOINT_SNITCH: SimpleSnitch
+      CASSANDRA_SEEDS: cassandra_dev
+      CASSANDRA_LISTEN_ADDRESS: cassandra_dev
+      CASSANDRA_RPC_ADDRESS: 0.0.0.0
+      CASSANDRA_BROADCAST_ADDRESS: cassandra_dev
+      CASSANDRA_BROADCAST_RPC_ADDRESS: cassandra_dev
+      CASSANDRA_NUM_TOKENS: 256
+      CASSANDRA_AUTO_BOOTSTRAP: true
+      CASSANDRA_AUTHENTICATOR: AllowAllAuthenticator
+      CASSANDRA_AUTHORIZER: AllowAllAuthorizer
+    ports:
+      - "7000:7000"
+      - "7001:7001"
+      - "9042:9042"
+      - "9160:9160"
+    volumes:
+      - cassandra_dev_data:/var/lib/cassandra
+      - ./conf:/etc/cassandra
+    networks:
+      - cassandra_dev_network
+    healthcheck:
+      test: ["CMD", "cqlsh", "-u", "cassandra", "-p", "cassandra", "-e", "DESCRIBE keyspaces"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  cassandra_dev_data:
+    driver: local
+
+networks:
+  cassandra_dev_network:
+    driver: bridge 

@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.3
+    container_name: mysql_prod
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-prod_db}
+      MYSQL_USER: ${MYSQL_USER:-prod_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-prod_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_prod_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d
+      - ./conf:/etc/mysql/conf.d
+      - ./backups:/backups
+    networks:
+      - mysql_prod_network
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=1G
+      --innodb-log-file-size=256M
+      --innodb-flush-log-at-trx-commit=1
+      --innodb-flush-method=O_DIRECT
+      --max-connections=200
+      --query-cache-size=128M
+      --query-cache-type=1
+      --tmp-table-size=256M
+      --max-heap-table-size=256M
+      --table-open-cache=4000
+      --thread-cache-size=16
+      --key-buffer-size=128M
+      --sort-buffer-size=4M
+      --read-buffer-size=4M
+      --read-rnd-buffer-size=16M
+      --myisam-sort-buffer-size=16M
+      --thread-concurrency=16
+      --slow-query-log=1
+      --slow-query-log-file=/var/log/mysql/slow.log
+      --long-query-time=2
+      --log-error=/var/log/mysql/error.log
+      --general-log=1
+      --general-log-file=/var/log/mysql/general.log
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+
+volumes:
+  mysql_prod_data:
+    driver: local
+
+networks:
+  mysql_prod_network:
+    driver: bridge 
